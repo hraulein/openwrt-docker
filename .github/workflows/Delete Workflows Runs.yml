@@ -1,0 +1,24 @@
+name: Delete Workflows Runs
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: 0 0 * * *
+
+# 删 run 需要 actions 写权限；不写这段的话默认只读 token 会 403
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  Delete:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete Workflows Runs
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          retain_days: 30
+          keep_minimum_runs: 1

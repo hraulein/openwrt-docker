@@ -1,0 +1,18 @@
+# 构建产物
+rootfs.tar.gz
+rootfs-*.tar.gz
+*.tar.zst
+immortalwrt-imagebuilder-*/
+dist/
+
+# 本地脱敏词表（含内网信息，绝不提交）
+.private-terms
+
+# 常见密钥/环境文件
+.env
+.env.*
+*.pem
+*.key
+id_*
+*.ppk
+.git-credentials

@@ -1,0 +1,12 @@
+.git
+.github
+dist
+*.tar.zst
+immortalwrt-imagebuilder-*
+.private-terms
+.env
+.env.*
+*.pem
+*.key
+id_*
+README.md

@@ -1,0 +1,17 @@
+#!/bin/sh
+# 容器里跑 ImmortalWrt 时的防火墙兜底。
+#
+# ImmortalWrt 的默认 /etc/config/firewall 打开了 flow_offloading / fullcone，
+# 这两个是纯性能特性，依赖 OpenWrt 自己编译的 kmod；容器用的是宿主内核，
+# 这些 kmod 根本加载不了，于是 fw4 渲染出的 nft 规则里会出现
+#   "flow offload @ft" 找不到支持
+# 并直接拒绝加载整份防火墙（不是只跳过这一条）——表现就是容器里完全没有
+# NAT 和防火墙，旁路由直接不通。
+#
+# 这里默认关掉这三个开关，让 fw4 能正常起来。真要开 offload，
+# 得宿主内核自带 nf_flow_table 支持，再手动改回来。
+uci set firewall.@defaults[0].flow_offloading=0
+uci set firewall.@defaults[0].flow_offloading_hw=0
+uci set firewall.@defaults[0].fullcone=0
+uci commit firewall
+exit 0

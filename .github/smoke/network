@@ -1,0 +1,24 @@
+# CI 冒烟测试专用网络配置。
+#
+# 为什么要单独放一份：镜像自带的 lan 是 192.168.1.8/24（脱敏用的占位地址），
+# 而 Docker 端口映射只能打进 Docker 分配的容器 IP。这里把 OpenWrt 的 lan
+# 设成和 `docker run --ip` 一样的 172.28.0.2，这样 `-p 8080:80` 才能打到 LuCI，
+# 否则测不到 fw4 / uhttpd 这条链路。
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config globals 'globals'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	option ipaddr '172.28.0.2'
+	option netmask '255.255.0.0'
+
+config device
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'eth0'

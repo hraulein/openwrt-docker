@@ -1,0 +1,17 @@
+#!/bin/sh
+# 旁路由安全项：永不启动 DHCP，lan 区不做 NAT。
+# 幂等，重复执行没有副作用；已有配置也只会改这两项。
+#
+# 注意：uci set 的值不要带引号。写成 masq='0' 会把单引号一起存进配置，
+# fw4 会判定 "option 'masq' specifies invalid value ''0''" 并跳过整个 lan zone，
+# 结果就是 LAN 入站全被 drop（这个坑在 Docker Desktop 上实际踩过）。
+uci set dhcp.lan=dhcp
+uci set dhcp.lan.ignore=1
+uci commit dhcp
+
+LAN_IDX=$(uci show firewall 2>/dev/null | sed -n "s/^firewall\.\(@zone\[[0-9]*\]\)\.name='lan'$/\1/p" | head -n1)
+if [ -n "$LAN_IDX" ]; then
+	uci set "firewall.$LAN_IDX.masq=0"
+	uci commit firewall
+fi
+exit 0
