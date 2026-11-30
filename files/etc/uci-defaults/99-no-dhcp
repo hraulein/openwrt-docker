@@ -1,9 +1,15 @@
 #!/bin/sh
-# 旁路由安全项：永不启动 DHCP，lan 区不做 NAT。
-# 幂等，重复执行没有副作用；已有配置也只会改这两项。
+# 旁路由默认项：永不启动 DHCP，lan 区**做 NAT**。
+# 幂等，重复执行没有副作用；已有配置也只会改这几项。
 #
-# 注意：uci set 的值不要带引号。写成 masq='0' 会把单引号一起存进配置，
-# fw4 会判定 "option 'masq' specifies invalid value ''0''" 并跳过整个 lan zone，
+# 为什么 lan 要做 NAT（masq=1）：
+#   容器只转发不 NAT 时，客户端流量的去程经过容器，但回程会被主路由直接送回客户端、
+#   绕过容器，形成不对称路径。实测后果是 TLS 大包（ServerHello、图片）被丢，TCP 反复
+#   重传退避（约 32 秒才握手成功），表现就是「文字/语音正常、图片一直转圈出不来」。
+#   NAT 之后回程也经过容器，路径对称，问题消失。
+#
+# 注意：uci set 的值不要带引号。写成 masq='1' 会把单引号一起存进配置，
+# fw4 会判定 "option 'masq' specifies invalid value ''1''" 并跳过整个 lan zone，
 # 结果就是 LAN 入站全被 drop（这个坑在 Docker Desktop 上实际踩过）。
 uci set dhcp.lan=dhcp
 uci set dhcp.lan.ignore=1
@@ -11,7 +17,7 @@ uci commit dhcp
 
 LAN_IDX=$(uci show firewall 2>/dev/null | sed -n "s/^firewall\.\(@zone\[[0-9]*\]\)\.name='lan'$/\1/p" | head -n1)
 if [ -n "$LAN_IDX" ]; then
-	uci set "firewall.$LAN_IDX.masq=0"
+	uci set "firewall.$LAN_IDX.masq=1"
 	uci commit firewall
 fi
 exit 0
